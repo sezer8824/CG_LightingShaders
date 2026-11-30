@@ -1,0 +1,38 @@
+#version 330 core
+in vec3 vWorldPos;
+in vec3 vNormal;
+out vec4 FragColor;
+
+struct DirLight   { vec3 direction; vec3 color; };
+struct PointLight { vec3 position;  vec3 color; };
+
+uniform DirLight uDirLight;
+uniform PointLight uPointLight;
+uniform vec3 uViewPos;
+uniform vec3 uAlbedo;
+
+float attenuation(float d)
+{
+    return 1.0 / (1.0 + 0.09 * d + 0.032 * d * d);
+}
+
+vec3 shade(vec3 N, vec3 V, vec3 L, vec3 lightColor)
+{
+    float diff = max(dot(N, L), 0.0);
+    return uAlbedo * lightColor * diff;
+}
+
+void main()
+{
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(uViewPos - vWorldPos);
+
+    vec3 color = shade(N, V, normalize(-uDirLight.direction), uDirLight.color);
+
+    vec3 toLamp = uPointLight.position - vWorldPos;
+    float d = length(toLamp);
+    color += shade(N, V, toLamp / d, uPointLight.color) * attenuation(d);
+
+    color += 0.05 * uAlbedo;
+    FragColor = vec4(color, 1.0);
+}
